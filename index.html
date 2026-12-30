@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#d5dadd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#262c30" media="(prefers-color-scheme: dark)">
+<title>Post desk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231a56a6'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M16 10v6l4 3' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form class="lock" id="lock" hidden>
+  <h1>Open your posts</h1>
+  <p>This page is empty until you enter your key. The key stays on this device only.</p>
+  <ol>
+    <li><a id="make" target="_blank" rel="noopener noreferrer">Make a key on GitHub</a></li>
+    <li>At Repository access, choose <b>Only select repositories</b>, then <b>linkedin-posts</b>.</li>
+    <li>Click <b>Generate token</b>, copy the key, and paste it here.</li>
+  </ol>
+  <label for="key">Key</label>
+  <input id="key" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="github_pat_">
+  <p class="note bad" id="lockNote" role="alert" hidden></p>
+  <button class="main" id="open">Open</button>
+</form>
+<div class="page" id="page" hidden>
+  <nav class="list" aria-label="All posts">
+    <header>
+      <h1>Posts</h1>
+      <button class="main" id="new">New post</button>
+      <p id="count" role="status"></p>
+    </header>
+    <div id="list"></div>
+    <button class="plain" id="forget">Remove the key from this device</button>
+  </nav>
+  <main class="post" id="post">
+    <button class="plain back" id="back">Back to all posts</button>
+    <header class="head">
+      <div class="plate" id="plate"></div>
+      <div><h2 id="status"></h2><p id="when"></p></div>
+    </header>
+    <p class="note bad" id="info" hidden></p>
+    <label class="sr" for="text">Post text</label>
+    <textarea id="text" placeholder="Write or paste your post here."></textarea>
+    <p class="hint" id="chars"></p>
+    <fieldset id="time">
+      <legend>Karachi time</legend>
+      <input id="date" type="date" aria-label="Day">
+      <div class="slots" id="slots"></div>
+      <label class="other">Other time <input id="clock" type="time"></label>
+    </fieldset>
+    <div class="bar">
+      <p class="note" id="note" role="status" hidden></p>
+      <button class="main" id="go"></button>
+      <button id="draft"></button>
+      <a class="button" id="link" target="_blank" rel="noopener noreferrer" hidden>Open on LinkedIn</a>
+      <button id="delete">Delete</button>
+    </div>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
