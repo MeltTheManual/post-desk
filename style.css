@@ -39,9 +39,9 @@ h1,h2,.stats b,.topics b,.topics span,.board b{font-family:var(--big);font-weigh
 .out{grid-area:1/2;background:#fff;padding:0 18px;display:flex;align-items:center;gap:10px;font-weight:700}
 .out svg{font-size:24px}
 .out.sure{background:var(--Growth);color:#fff}
-.stats{grid-column:1/-1;display:flex;gap:var(--line)}
+.stats{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--line)}
 .stats>*{flex:1 1 auto;background:#fff;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 4px;white-space:nowrap}
-.stats svg{font-size:22px}.stats b{font-size:27px}
+.stats svg{font-size:clamp(16px,5.2vw,22px)}.stats b{font-size:clamp(20px,6.4vw,27px)}
 .stats .soon{background:var(--Story)}
 .stats #asks{background:var(--Growth);color:#fff}
 .topics{grid-column:1/-1;display:flex;gap:var(--line);position:sticky;top:0;z-index:3;background:var(--ink);box-shadow:0 0 0 var(--line) var(--ink)}
@@ -96,9 +96,9 @@ h1,h2,.stats b,.topics b,.topics span,.board b{font-family:var(--big);font-weigh
 @media (min-width:1180px){
   .page{max-width:none;min-height:100vh;grid-template-columns:226px minmax(0,1fr) clamp(430px,32vw,600px);grid-template-rows:104px minmax(0,1fr) 58px;gap:var(--line) 8px}
   .logo{padding:14px 20px;font-size:39px}
-  .stats{grid-column:2/-1;gap:8px}
-  .stats>*{justify-content:flex-start;gap:16px;padding:0 24px;flex:1 1 0}
-  .stats svg{font-size:42px}.stats b{font-size:62px}
+  .stats{grid-column:2/-1;flex-wrap:nowrap;gap:8px}
+  .stats>*{justify-content:flex-start;gap:clamp(8px,.97vw,16px);padding:0 clamp(12px,1.46vw,24px);flex:1 1 0}
+  .stats svg{font-size:42px}.stats b{font-size:clamp(40px,3.76vw,62px)}
   .topics{grid-column:1;grid-row:2;flex-direction:column;align-self:start;height:calc(100vh - 104px - 58px - 2*var(--line));top:0;box-shadow:none}
   .topics p{flex:var(--n) 1 0;min-height:118px;padding:16px 20px;display:block;position:relative}
   .topics svg{font-size:44px}.topics b{display:block;font-size:34px;margin-top:8px}.topics span{position:absolute;right:18px;bottom:14px;font-size:30px}

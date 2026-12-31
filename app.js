@@ -134,7 +134,7 @@ function paint() {
   const at = next && time(next);
   say("next", at ? (at.startsWith(today()) ? "" : short(at.slice(0, 10))[0] + " ") + clock(at.slice(11)) : "None", at ? `Next post: ${full(at)}` : "Nothing is scheduled");
   say("full", `${inB}/${PLACES}`, `${inB} of ${PLACES} places in Buffer are full. ${g.next.length - inB} posts wait.`);
-  say("days", `${days} ${days === 1 ? "day" : "days"}`, last ? `The last post goes out on ${full(time(last))}` : "Write new posts");
+  say("days", last ? `Until ${day(time(last).slice(0, 10)).split(" ").slice(1).map(w => w.slice(0, 3)).join(" ")}` : "No posts", last ? `The last post goes out on ${full(time(last))}` : "Write new posts");
   $("days").classList.toggle("soon", days <= 4);
   say("asks", g.ask.length, `${g.ask.length} posts need your OK`);
   $("asks").hidden = !g.ask.length;
