@@ -38,14 +38,7 @@
   </section>
   <nav class="list" aria-label="All posts">
     <p class="note" id="said" role="status" hidden></p>
-    <ul class="key" aria-label="What the circles mean">
-      <li><i class="dot full"></i>In Buffer</li>
-      <li><i class="dot"></i>Waits for a place</li>
-      <li><i class="dot free"></i>Free time</li>
-      <li><i class="dot full" data-c="Growth"></i>Growth</li>
-      <li><i class="dot full" data-c="AI"></i>AI</li>
-      <li><i class="dot full" data-c="Story"></i>My story</li>
-    </ul>
+    <section class="topics" id="topics" aria-label="Posts for each topic"></section>
     <div id="list"></div>
     <button class="plain" id="forget">Remove the key from this device</button>
   </nav>
@@ -59,11 +52,11 @@
     <label class="sr" for="text">Post text</label>
     <textarea id="text" placeholder="Write or paste your post here."></textarea>
     <p class="hint" id="chars"></p>
-    <fieldset id="time">
-      <legend>Karachi time</legend>
-      <input id="date" type="date" aria-label="Day">
-      <div class="slots" id="slots"></div>
-      <p id="timeInfo"></p>
+    <fieldset id="topic">
+      <legend>Topic</legend>
+      <button type="button" data-type="Growth">Growth</button>
+      <button type="button" data-type="AI">AI</button>
+      <button type="button" data-type="My story">My story</button>
     </fieldset>
     <div class="bar">
       <p class="note" id="note" role="status" hidden></p>
