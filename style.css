@@ -68,7 +68,6 @@ fieldset input{height:46px;padding:0 10px;border:1px solid var(--line);border-ra
 .slots button{height:46px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:none;font:600 18px/1 var(--plate)}
 .slots button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .slots button:disabled{text-decoration:line-through}
-.other{display:flex;align-items:center;gap:8px;color:var(--soft)}
 .bar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:10px;margin:0 -32px;padding:14px 32px;background:var(--paper);border-top:1px solid var(--line);border-radius:0 0 6px 6px}
 .bar .note{width:100%}
 .bar button:hover:enabled{border-color:var(--ink)}

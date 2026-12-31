@@ -169,7 +169,6 @@ function refresh() {
   $("time").hidden = many || $("text").readOnly;
   $("date").value = pick.date;
   $("date").min = karachi().slice(0, 10);
-  $("clock").value = data.times.includes(pick.time) ? "" : pick.time;
   $("slots").replaceChildren(...data.times.map(t => {
     const at = pick.date && `${pick.date}T${t}`, b = el("button", { type: "button", textContent: clock(t) });
     const no = at && (past(at) || taken(at, isNew() ? 0 : now));
@@ -252,7 +251,6 @@ $("go").onclick = () => put($("go"), true);
 $("draft").onclick = () => put($("draft"), false);
 $("text").oninput = touched;
 $("date").onchange = e => { pick.date = e.target.value; touched(); };
-$("clock").onchange = e => { if (e.target.value) { pick.time = e.target.value; touched(); } };
 $("new").onclick = () => { location.hash = "new"; };
 $("back").onclick = () => { location.hash = ""; };
 
