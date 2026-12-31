@@ -9,7 +9,7 @@ const store = {
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
 };
 const PLACES = 10; // waiting posts on the free Buffer plan
-let key = store.get("key"), data, sha, buffer = {}, filled = null, now = null, base = null, topic = "", busy = false;
+let key = store.get("key"), data, sha, buffer = {}, now = null, base = null, busy = false;
 
 /* GitHub */
 class Refused extends Error {}
@@ -32,7 +32,6 @@ async function load() {
   data = JSON.parse(decode(file.content));
   sha = file.sha;
   buffer = b.ok ? JSON.parse(decode((await b.json()).content)) : {};
-  try { filled = (await (await api("commits?path=buffer.json&per_page=1")).json())[0].commit.committer.date; } catch { filled = null; } // only information
 }
 // "change" edits a fresh copy, so a save from another device or from Claude is never lost.
 async function save(message, change) {
@@ -52,7 +51,9 @@ const karachi = (ms = Date.now()) => new Date(ms + 5 * 3600e3).toISOString().sli
 const past = at => at <= karachi(Date.now() + 10 * 60e3); // GitHub and Buffer need a few minutes
 const clock = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "AM" : "PM"}`; };
 const day = d => new Date(d + "T00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const near = d => d === karachi().slice(0, 10) ? "Today" : d === karachi(Date.now() + 864e5).slice(0, 10) ? "Tomorrow" : day(d);
+const today = (add = 0) => karachi(Date.now() + add * 864e5).slice(0, 10);
+const short = d => day(d).split(" ").slice(0, 2).map((w, i) => i ? w : w.slice(0, 3)); // ["Fri", "8"]
+const near = d => d === today() ? "Today" : d === today(1) ? "Tomorrow" : short(d).join(" ");
 const full = at => `${day(at.slice(0, 10))}, ${clock(at.slice(11))}`;
 
 /* Posts */
@@ -87,234 +88,194 @@ function freeTimes(count, d = data) {
   return out;
 }
 const tidy = t => t.replace(/\r/g, "").split("\n").map(l => l.trimEnd()).join("\n").trim();
-const split = t => tidy(t).split(/^\s*-{3,}$/m).map(tidy).filter(Boolean);
+// A post that needs him keeps its time. It gets the next free time only when its own time is past or used.
+const plan = (p, d = data) => p.at && !past(p.at) && !taken(p.at, p.n, d) ? p.at : freeTimes(1, d)[0];
 
-/* The list */
+/* The board */
 function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
-function row(p) {
-  const at = time(p), [group, label] = state(p), inB = status(p) === "scheduled";
-  const b = el("button", { className: "row" + (group === "next" && inB ? " on" : ""), type: "button" },
-    el("b", { textContent: at ? clock(at.slice(11)) : "" }), el("i", { className: group === "ask" ? "dot ask" : "dot" }), el("span", { textContent: text(p).split("\n")[0] }));
-  if (group === "ask") b.append(el("small", { textContent: label }));
-  b.style.setProperty("--c", `var(--${color(p)})`);
-  b.setAttribute("aria-current", now === p.n);
-  b.onclick = () => { location.hash = p.n; };
-  return b;
-}
-const part = (title, more) => el("div", { className: "part" }, el("b", { textContent: title }), el("span", { textContent: more }));
+function icon(name) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS(s.namespaceURI, "use"); u.setAttribute("href", "#i-" + name); s.setAttribute("aria-hidden", "true"); s.append(u); return s; }
+const wide = matchMedia("(min-width:1180px)");
 const by = (a, b) => (time(a) ?? "9") < (time(b) ?? "9") ? -1 : 1;
 const groups = () => { const g = { ask: [], next: [], published: [] }; for (const p of data.posts) g[state(p)[0]].push(p); for (const k in g) g[k].sort(by); return g; };
+function cell(p, at) {
+  const [group, label] = state(p), inB = group === "next" && status(p) === "scheduled", line = text(p).split("\n")[0];
+  const b = el("button", { type: "button", className: `cell ${group === "ask" ? "ask" : inB ? "in" : "wait"}${data.times.includes(at?.slice(11)) ? "" : " odd"}`, title: `${label}: ${line}` },
+    el("i", {}, icon(color(p))), el("time", { textContent: at ? clock(at.slice(11)) : "" }), el("span", { textContent: line }));
+  b.dataset.c = color(p);
+  b.setAttribute("aria-current", now === p.n);
+  b.setAttribute("aria-label", `${at ? full(at) : "No time"}, ${p.type || "no topic"}, ${label}: ${line}`);
+  b.onclick = () => { location.hash === "#" + p.n ? show(p.n) : location.hash = p.n; };
+  return b;
+}
 function paint() {
-  const g = groups(), today = karachi().slice(0, 10), end = g.next.at(-1), first = g.next[0];
-  const inB = g.next.filter(p => status(p) === "scheduled").length, wait = g.next.length - inB;
-  $("list").replaceChildren();
-  if (g.ask.length) $("list").append(el("section", { className: "day" }, el("h2", { textContent: "These need you" }), ...g.ask.map(row)));
-  let d = "", box, before = null;
-  for (const p of g.next) {
-    const mine = status(p) === "scheduled", words = mine ? part("In Buffer now", "Buffer sends these to LinkedIn by itself.") : part(wait === 1 ? "1 post waits for a place" : `${wait} posts wait for a place`, "Buffer holds 10 posts. When one goes out, the next one here goes in by itself.");
-    const change = mine !== before && (before === null || before);
-    before = before === false ? false : mine;
-    if (time(p).slice(0, 10) !== d) {
-      d = time(p).slice(0, 10);
-      if (change) $("list").append(words);
-      $("list").append(box = el("section", { className: "day" }, el("h2", { textContent: near(d) }, el("small", { textContent: near(d) === day(d) ? "" : day(d) }))));
-    } else if (change) box.append(words);
-    box.append(row(p));
+  const g = groups(), next = g.next[0], last = g.next.at(-1), free = p => p.at && !past(p.at) && !g.next.some(q => time(q) === p.at);
+  // A post goes in the column of its time. An unusual time goes in the nearest free column.
+  const rows = {}, strip = [];
+  for (const p of [...g.next, ...g.ask]) {
+    const at = g.next.includes(p) ? time(p) : free(p) ? p.at : null;
+    if (!at) { strip.push(p); continue; }
+    const row = rows[at.slice(0, 10)] ??= [], minutes = t => t.slice(0, 2) * 60 + +t.slice(3);
+    const col = data.times.map((t, i) => [Math.abs(minutes(t) - minutes(at.slice(11))), i]).sort((a, b) => a[0] - b[0]).find(([, i]) => !row[i]);
+    col ? row[col[1]] = [p, at] : strip.push(p);
   }
-  const add = el("button", { className: "add", type: "button" }, el("b", { textContent: "Add a post" }), el("span", { textContent: `It goes out on ${full(freeTimes(1)[0])}.` }));
-  add.onclick = () => $("new").click();
-  $("list").append(add);
+  const line = (cls, head, cells) => { const r = el("div", { className: cls }, head, ...cells); r.style.setProperty("--rows", cells.filter(c => c.className !== "none").length); return r; };
+  const name = d => { const [a, b] = short(d); return el("b", {}, a, el("br"), b); };
+  $("board").style.setProperty("--cols", data.times.length);
+  $("board").replaceChildren(line("hours", el("b"), data.times.map(t => el("b", { textContent: clock(t) }))));
+  if (strip.length) $("board").append(line("day strip", el("b", { textContent: "!" }), [...strip.map(p => cell(p, p.at)), ...Array.from({ length: (5 - strip.length % 5) % 5 }, () => el("div", { className: "none" }))]));
+  const end = Object.keys(rows).sort().at(-1);
+  for (let i = 0; today(i) <= (end ?? "") || i < 7; i++) { // always at least one week, so that free days are in view
+    const row = rows[today(i)] ?? [];
+    if (row.length || i) $("board").append(line(row.length ? "day" : "day free", name(today(i)), data.times.map((_, c) => row[c] ? cell(...row[c]) : el("div", { className: "none" }))));
+  }
 
-  // Posted and scheduled, for each topic
+  const say = (id, short, long) => { $(id).querySelector("b").textContent = short; $(id).title = long; $(id).setAttribute("aria-label", long); };
+  const inB = g.next.filter(p => status(p) === "scheduled").length, days = last ? Math.round((Date.parse(time(last).slice(0, 10)) - Date.parse(today())) / 864e5) : 0;
+  const at = next && time(next);
+  say("next", at ? (at.startsWith(today()) ? "" : short(at.slice(0, 10))[0] + " ") + clock(at.slice(11)) : "None", at ? `Next post: ${full(at)}` : "Nothing is scheduled");
+  say("full", `${inB}/${PLACES}`, `${inB} of ${PLACES} places in Buffer are full. ${g.next.length - inB} posts wait.`);
+  say("days", `${days} ${days === 1 ? "day" : "days"}`, last ? `The last post goes out on ${full(time(last))}` : "Write new posts");
+  $("days").classList.toggle("soon", days <= 4);
+  say("asks", g.ask.length, `${g.ask.length} posts need your OK`);
+  $("asks").hidden = !g.ask.length;
+  $("asks").onclick = () => { location.hash = g.ask[0].n; };
+
   $("topics").replaceChildren(...["Growth", "AI", "My story", ""].map(t => {
-    const of = list => list.filter(p => (p.type || "") === t).length, out = of(g.published), next = of(g.next);
-    if (!t && !out && !next) return "";
-    const box = el("div", {}, el("b", { textContent: t || "No topic" }), el("span", { textContent: `${out} posted, ${next} scheduled` }), el("p", { ariaHidden: "true" }, ...Array.from({ length: out + next }, (_, i) => el("i", { className: i < out ? "on" : "" }))));
-    box.style.setProperty("--c", `var(--${color({ type: t })})`);
+    const of = list => list.filter(p => (p.type || "") === t).length, out = of(g.published), all = out + of(g.next);
+    if (!t && !all) return "";
+    const c = color({ type: t }), box = el("p", { title: `${out} posted, ${all - out} scheduled` }, icon(c), el("b", { textContent: t || "No topic" }), el("span", { textContent: `${out}/${all}` }));
+    box.dataset.c = c;
+    box.style.setProperty("--n", Math.max(all, 1));
     return box;
   }));
-
-  // The board
-  $("nextTime").textContent = first ? `Next post: ${near(time(first).slice(0, 10)).replace(/^To/, "to")}, ${clock(time(first).slice(11))}` : "Nothing is scheduled";
-  $("nextText").textContent = first ? text(first).split("\n")[0] : "Write a new post, and it goes out by itself.";
-  $("full").textContent = inB >= PLACES ? `Buffer is full: ${inB} of ${PLACES}` : `Buffer has ${inB} of ${PLACES} posts`;
-  $("places").replaceChildren(...Array.from({ length: PLACES }, (_, i) => el("i", { className: i < inB ? "on" : "" })));
-  const at = filled && karachi(Date.parse(filled));
-  $("filled").textContent = (wait ? `${wait} more wait here. ` : "No more posts wait. ") + (inB < PLACES && wait ? "GitHub fills the empty places soon." : at ? `Last change: ${near(at.slice(0, 10)).replace(/^To/, "to")}, ${clock(at.slice(11))}.` : "");
-  const days = end ? Math.round((Date.parse(time(end).slice(0, 10)) - Date.parse(today)) / 864e5) : 0;
-  $("days").textContent = !end ? "Write new posts now" : days <= 4 ? "Write new posts soon" : `You have posts for ${days} more days`;
-  $("last").textContent = end ? `The last one goes out on ${full(time(end))}.` : "No post waits.";
-  $("left").classList.toggle("soon", days <= 4);
 }
 
 /* The post */
-const draftKey = () => "draft:" + now;
+const label = (id, t) => { $(id).querySelector("span").textContent = t; };
 const note = (t, bad = false) => { $("note").textContent = t; $("note").classList.toggle("bad", bad); $("note").hidden = !t; };
-const isNew = () => now === "new";
-const mine = () => ({ text: $("text").value, type: topic });
-const changed = () => now !== null && (mine().text !== base.text || !isNew() && topic !== base.type);
-const about = p => {
-  const s = p && status(p);
-  if (!p) return "New post. It goes out by itself at this time.";
-  if (s === "published") return "Published. This post is on LinkedIn.";
-  if (isOut(p)) return "This post should be out now. The link comes in a few minutes.";
-  if (!p.ok) return "Draft. It does not go out before you click Schedule.";
-  if (!p.at) return "Click Schedule. It gets the next free time.";
-  if (!waitsForSync(p)) {
-    if (s === "failed") return "Buffer could not publish it. Click Send again. It gets the next free time.";
-    if (s === "removed") return "It was deleted in Buffer. Click Send again to put it back.";
-    if (past(p.at) && s !== "scheduled") return "Its time is past. Click Save. It gets the next free time.";
-  }
-  return s === "scheduled" ? "In Buffer. It goes out at this time, also when your devices are off." : "It waits here. GitHub puts it in Buffer when a place is free.";
-};
+const changed = () => now !== null && $("text").value !== base.text;
+const safeLink = u => /^https:\/\/([\w-]+\.)*linkedin\.com\//.test(u) ? u : "https://www.linkedin.com/";
 function show(n) {
   now = n;
   document.body.classList.toggle("reading", n !== null);
   $("post").hidden = n === null;
-  if (n === null) return paint();
-  const p = isNew() ? null : find(n), s = p && status(p), locked = !!p && isOut(p);
-  base = p ? { text: text(p), at: time(p), type: p.type || "", saved: p.text } : { text: "", at: null, type: "" };
+  $("empty").hidden = n !== null || data.posts.some(p => state(p)[0] !== "published");
+  paint();
+  if (n === null) return;
+  const p = find(n), s = status(p), locked = isOut(p), [group, words] = state(p), at = group === "ask" ? plan(p) : time(p);
+  base = { text: text(p), at, saved: p.text };
   let kept = null;
-  try { kept = JSON.parse(store.get(draftKey())); } catch {}
+  try { kept = JSON.parse(store.get("draft:" + n)); } catch {}
   if (locked) kept = null;
-  topic = kept?.type ?? base.type;
-  $("plate").textContent = p ? n : "+";
-  $("status").textContent = about(p);
-  $("text").value = kept ? kept.text : base.text;
+  $("post").dataset.c = color(p);
+  $("topic").firstChild.setAttribute("href", "#i-" + color(p));
+  $("when").textContent = `${near(at.slice(0, 10))}, ${clock(at.slice(11))}`;
+  $("status").textContent = words;
+  $("text").value = kept?.text ?? base.text;
   $("text").readOnly = locked;
-  $("info").textContent = kept ? "This text is not saved yet." : p && inBuffer(p)?.text ? "You changed this post in Buffer. This is the new text." : "";
-  $("info").hidden = !$("info").textContent;
-  const again = p?.ok && ["failed", "removed"].includes(s) && !waitsForSync(p);
-  $("go").textContent = !p || !p.ok || !p.at ? "Schedule" : again ? "Send again" : "Save";
-  $("draft").textContent = !p ? "Keep as draft" : p.ok ? "Change to draft" : "Save draft";
-  $("go").hidden = $("draft").hidden = $("delete").hidden = locked;
-  if (!p) $("delete").hidden = true;
-  $("link").hidden = !(p && inBuffer(p)?.link);
+  $("text").scrollTop = 0;
+  label("go", !p.ok ? "Approve" : group === "ask" ? "Send again" : "Save");
+  $("go").hidden = $("delete").hidden = locked;
+  $("link").hidden = !inBuffer(p)?.link;
   if (!$("link").hidden) $("link").href = safeLink(inBuffer(p).link);
   sure(false);
-  note("");
-  paint();
-  refresh();
+  note(changed() ? "Not saved yet" : "");
+  fit();
 }
-const safeLink = u => /^https:\/\/([\w-]+\.)*linkedin\.com\//.test(u) ? u : "https://www.linkedin.com/";
-function refresh() {
-  const parts = isNew() ? split($("text").value) : [$("text").value.trim()], many = parts.length > 1;
-  const y = scrollY;
-  $("text").style.height = "auto";
-  $("text").style.height = $("text").scrollHeight + "px";
-  scrollTo(scrollX, y);
-  const long = Math.max(0, ...parts.map(t => t.length));
-  $("chars").textContent = $("text").readOnly ? "This post is on LinkedIn. Change it there."
-    : many ? `${parts.length} posts. The longest has ${long.toLocaleString("en")} of 3,000 characters.`
-    : `${long.toLocaleString("en")} of 3,000 characters.${isNew() ? " To add many posts, put --- on a line between them." : ""}`;
-  $("chars").classList.toggle("bad", long > LIMIT);
-  $("topic").hidden = !$("text").readOnly ? false : !busy;
-  $("topic").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.type === topic));
-  $("post").style.setProperty("--c", `var(--${color({ type: topic })})`);
-  $("post").style.setProperty("--on", topic === "My story" ? "#1d2428" : "#fff");
-  const free = f => many ? `They go out from ${full(f[0])} to ${full(f.at(-1))}` : full(f[0]);
-  $("when").textContent = isNew() ? free(freeTimes(Math.max(1, parts.length))) : base.at ? full(base.at) : "No time yet";
-  if (!$("text").readOnly) $("status").textContent = !isNew() && changed() ? "Not saved yet. Click Save to keep your change." : about(isNew() ? null : find(now));
-  stick();
-  if (isNew() && !busy) $("go").textContent = many ? `Schedule ${parts.length} posts` : "Schedule";
+// On a PC the text gets a little smaller until all of it is in view. On a phone the page grows.
+function fit() {
+  const t = $("text").style;
+  t.fontSize = t.height = "";
+  if (!wide.matches) { const y = scrollY; t.height = "auto"; t.height = $("text").scrollHeight + "px"; return scrollTo(0, y); }
+  for (let size = 18; size > 14 && $("text").scrollHeight > $("text").clientHeight; size -= .5) t.fontSize = size + "px";
 }
-function touched() {
-  store.set(draftKey(), changed() ? JSON.stringify(mine()) : null);
-  $("info").hidden = true;
-  note("");
-  refresh();
-}
-function check(parts) {
-  if (!parts.length) throw new Refused("The post is empty. Write some text first.");
-  if (parts.some(t => t.length > LIMIT)) throw new Refused("A post is longer than 3,000 characters. LinkedIn does not allow that.");
-}
-async function work(button, action) {
+$("text").oninput = () => {
+  const n = tidy($("text").value).length;
+  store.set("draft:" + now, changed() ? JSON.stringify({ text: $("text").value }) : null);
+  note(n > LIMIT ? `${n.toLocaleString("en")} characters. LinkedIn allows 3,000.` : changed() ? "Not saved yet" : "", n > LIMIT);
+  fit();
+};
+async function work(id, action) {
   if (busy) return;
   busy = true;
-  const label = button.textContent;
-  button.textContent = "Saving";
-  document.querySelectorAll(".bar button, #new").forEach(b => b.disabled = true);
-  $("text").readOnly = true;
+  const words = $(id).querySelector("span").textContent;
+  label(id, "Saving");
+  $("go").disabled = $("delete").disabled = $("text").readOnly = true;
   let done;
   try { done = await action(); } catch (e) { note(e instanceof Refused ? e.message : `Not saved: ${e.message}`, true); }
   busy = false;
-  document.querySelectorAll(".bar button, #new").forEach(b => b.disabled = false);
-  if (done) done(); else { button.textContent = label; $("text").readOnly = false; }
+  $("go").disabled = $("delete").disabled = false;
+  if (done) done(); else { label(id, words); $("text").readOnly = false; fit(); }
 }
-const put = (button, ok) => work(button, async () => {
-  const n = now, old = base, type = topic, parts = isNew() ? split($("text").value) : [tidy($("text").value)].filter(Boolean);
-  check(parts);
-  const inB = !isNew() && status(find(n)) === "scheduled";
-  if (inB && past(old.at)) throw new Refused("This post goes out in a few minutes, so it is too late to change it here. Change it on LinkedIn after that.");
-  let first, at;
-  await save(isNew() ? `Add ${parts.length} post${parts.length > 1 ? "s" : ""}` : `Change post ${n}`, d => {
-    if (isNew()) {
-      const times = freeTimes(parts.length, d);
-      first = d.next;
-      at = times[0];
-      parts.forEach((t, i) => d.posts.push({ n: d.next++, type, text: t, at: times[i], ok, saved: Date.now() }));
-    } else {
-      const p = find(n, d);
-      if (!p) throw new Refused("This post was deleted on another device. Copy your text and make a new post.");
-      if (p.text !== old.saved && p.text !== parts[0]) throw new Refused("This post changed on another device. Copy your text, open the page again, and then change it.");
-      // It keeps its time. It gets the next free time only when its own time is past or used.
-      at = inB ? old.at : p.at && !past(p.at) && !taken(p.at, n, d) ? p.at : freeTimes(1, d)[0];
-      Object.assign(p, { type, text: parts[0], at, ok, saved: Date.now() });
-      if (["failed", "removed"].includes(buffer[n]?.status)) p.again = Date.now();
-    }
+const go = n => { history.replaceState(null, "", n === null ? location.pathname : "#" + n); show(n); };
+$("go").onclick = () => work("go", async () => {
+  const n = now, old = base, p0 = find(n), words = tidy($("text").value), inB = status(p0) === "scheduled" && p0.ok, wasAsk = state(p0)[0] === "ask";
+  if (!words) throw new Refused("The post is empty. Write some text, or delete the post.");
+  if (words.length > LIMIT) throw new Refused("LinkedIn allows 3,000 characters. Make the post shorter.");
+  if (!wasAsk && words === old.text) return () => { store.set("draft:" + n, null); show(n); note("Nothing changed"); };
+  if (inB && past(old.at)) throw new Refused("This post goes out in a few minutes. Change it on LinkedIn after that.");
+  let at;
+  await save(wasAsk ? `Approve post ${n}` : `Change post ${n}`, d => {
+    const p = find(n, d);
+    if (!p) throw new Refused("This post was deleted on another device.");
+    if (p.text !== old.saved && p.text !== words) throw new Refused("This post changed on another device. Copy your text and open the page again.");
+    at = inB ? old.at : plan(p, d);
+    Object.assign(p, { text: words, at, ok: true, saved: Date.now() });
+    if (["failed", "removed"].includes(buffer[n]?.status)) p.again = Date.now();
   });
   store.set("draft:" + n, null);
   follow();
   return () => {
-    const to = n === "new" ? first : n;
-    if (location.hash === "#" + to) show(to); else { history.replaceState(null, "", "#" + to); show(to); }
-    note(!ok ? "Saved as a draft. It does not go out." : parts.length > 1 ? `Saved. ${parts.length} posts are scheduled.` : `Saved. It goes out on ${full(at)}.`);
+    const more = wasAsk ? groups().ask : [];
+    go(more[0]?.n ?? n);
+    note(more.length ? `Approved. ${more.length} more to read.` : wasAsk ? `Approved. It goes out ${near(at.slice(0, 10))}, ${clock(at.slice(11))}.` : "Saved");
   };
 });
-let saidTimer;
-function said(t) { clearTimeout(saidTimer); $("said").textContent = t; $("said").hidden = !t; if (t) saidTimer = setTimeout(said, 8000, ""); }
-let sureTimer;
-function sure(on) { clearTimeout(sureTimer); $("delete").classList.toggle("sure", on); $("delete").textContent = on ? "Delete now" : "Delete"; if (on) sureTimer = setTimeout(sure, 5000, false); }
+let sureTimer, outTimer;
+function sure(on) { clearTimeout(sureTimer); $("delete").classList.toggle("sure", on); label("delete", on ? "Sure?" : "Delete"); if (on) sureTimer = setTimeout(sure, 5000, false); }
 $("delete").onclick = () => {
   if (!$("delete").classList.contains("sure")) return sure(true);
-  work($("delete"), async () => {
+  work("delete", async () => {
     const n = now;
     await save(`Delete post ${n}`, d => { d.posts = d.posts.filter(p => p.n !== n); });
     store.set("draft:" + n, null);
     follow();
-    return () => { history.replaceState(null, "", location.pathname); route(); said(`Post ${n} is deleted.`); };
+    return () => { go(home()); note("Deleted"); };
   });
 };
-$("go").onclick = () => put($("go"), true);
-$("draft").onclick = () => put($("draft"), false);
-$("text").oninput = touched;
-$("topic").onclick = e => { const t = e.target.dataset.type; if (t && !busy) { topic = topic === t ? "" : t; touched(); } };
-$("new").onclick = () => { location.hash === "#new" ? show("new") : location.hash = "new"; };
 $("back").onclick = () => { location.hash = ""; };
 
 /* Start, move, and stay fresh */
+// A PC opens with the next post. A phone opens with the board.
+const home = () => { const g = groups(); return wide.matches ? (g.next[0] ?? g.ask[0])?.n ?? null : null; };
 function route() {
   if (!data) return;
-  const h = location.hash.slice(1), n = h === "new" ? h : find(+h) ? +h : innerWidth > 860 ? groups().next[0]?.n ?? "new" : null; // a wide screen is never half empty
-  show(n);
-  if (n !== null && innerWidth <= 860) scrollTo(0, 0);
+  const n = +location.hash.slice(1);
+  show(find(n) ? n : home());
+  if (!wide.matches && now !== null) scrollTo(0, 0);
 }
 addEventListener("hashchange", () => { if (!busy) route(); });
 async function fresh() {
   if (!data || busy) return;
+  const was = now !== null && find(now) && state(find(now))[0];
   try { await load(); } catch { return; }
-  if (now === null || !changed()) { const y = scrollY, t = $("note").textContent; now !== null && !isNew() && !find(now) ? route() : show(now); if (t) note(t); scrollTo(0, y); } else paint();
+  if (busy) return;
+  if (now !== null && changed()) return paint();
+  const p = now !== null && find(now), y = scrollY, t = $("note").textContent;
+  // When the open post goes out, the next one opens.
+  if (now !== null && (!p || was !== "published" && isOut(p))) go(home()); else { show(now); if (t) note(t); }
+  scrollTo(0, y);
 }
-// The open post stays in view while the page scrolls. A post that is taller than the screen stops at its last line.
-function stick() { $("post").style.setProperty("--stick", Math.min(24, innerHeight - $("post").offsetHeight - 24) + "px"); }
-let width = innerWidth;
-addEventListener("resize", () => { stick(); if (innerWidth !== width) { width = innerWidth; if (data && now !== null && !busy) refresh(); } });
 let timers = [];
 function follow() { timers.forEach(clearTimeout); timers = [40, 90, 185].map(s => setTimeout(fresh, s * 1000)); }
+setInterval(() => { if (!document.hidden) fresh(); }, 300e3);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) fresh(); });
+addEventListener("resize", () => { if (data && now !== null && !busy) fit(); });
+wide.addEventListener("change", () => { if (data && !busy && now === null) route(); });
 function lock(message = "") {
   key = null; data = null; now = null;
   store.set("key", null);
+  document.body.classList.remove("reading");
   $("page").hidden = true;
   $("lock").hidden = false;
   $("lockNote").textContent = message;
@@ -326,7 +287,8 @@ async function open() {
   store.set("key", key);
   $("lock").hidden = true;
   $("page").hidden = false;
-  route();
+  go(home()); // also after a refresh
+  document.fonts?.ready.then(() => { if (data && now !== null) fit(); });
 }
 $("lock").onsubmit = async e => {
   e.preventDefault();
@@ -339,7 +301,21 @@ $("lock").onsubmit = async e => {
   $("open").textContent = "Open";
   $("key").value = "";
 };
-$("forget").onclick = () => { for (const k of Object.keys(localStorage)) if (k.startsWith("draft:")) store.set(k, null); lock("The key is removed from this device."); };
+$("forget").onclick = () => {
+  const b = $("forget");
+  clearTimeout(outTimer);
+  if (!b.classList.contains("sure")) {
+    b.classList.add("sure");
+    label("forget", "Sure?");
+    b.title = "You need your key to open the page again";
+    outTimer = setTimeout(() => { b.classList.remove("sure"); label("forget", "Log out"); }, 5000);
+    return;
+  }
+  b.classList.remove("sure");
+  label("forget", "Log out");
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith("draft:")) store.set(k, null); } catch {}
+  lock();
+};
 $("make").href = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({ name: "Post desk", description: "Opens my posts on the post desk page", expires_in: "366", contents: "write" });
 if (top !== self) document.body.replaceChildren("Open this page in its own tab.");
 else if (key) open(); else lock();

@@ -3,69 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#d5dadd" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#262c30" media="(prefers-color-scheme: dark)">
-<title>Post desk</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231a56a6'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M16 10v6l4 3' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0e0e12">
+<title>Melt the Manual</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%230e0e12' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23e8202a' d='M3 3h15v17H3z'/%3E%3Cpath fill='%231746d8' d='M21 3h8v17h-8z'/%3E%3Cpath fill='%23ffd000' d='M3 23h15v6H3z'/%3E%3Cpath fill='%23fff' d='M21 23h8v6h-8z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg class="icons" aria-hidden="true">
+  <symbol id="i-Growth" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18l6-6 4 4 8-9"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-AI" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"/><path d="M10 10h4v4h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-Story" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 4.800 7 4.300 3 4.500V18c4-.2 7 .3 9 2 2-1.700 5-2.200 9-2V4.500c-4-.2-7 .3-9 2zM12 6.500V20"/></symbol>
+  <symbol id="i-None" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 12h14M5 18h8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></symbol>
+  <symbol id="i-tray" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5.500l1.500 2.500h4l1.500-2.500H21"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="5" width="17" height="15.500" rx="2"/><path d="M3.500 10h17M8 2.800v3.700M16 2.800v3.700"/></symbol>
+  <symbol id="i-wait" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3c0 5 10 5.500 10 9s-10 4-10 9M17 3c0 5-10 5.500-10 9s10 4 10 9"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5v16h5M9.500 12H21M16.500 7.500L21 12l-4.500 4.500"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.500 12.500l5 5L19.500 7"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M12 19.500v.1"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4.500M10.500 5.500L4 12l6.500 6.500"/></symbol>
+</svg>
 <form class="lock" id="lock" hidden>
-  <h1>Open your posts</h1>
-  <p>This page is empty until you enter your key. The key stays on this device only.</p>
-  <ol>
-    <li><a id="make" target="_blank" rel="noopener noreferrer">Make a key on GitHub</a></li>
-    <li>At Repository access, choose <b>Only select repositories</b>, then <b>linkedin-posts</b>.</li>
-    <li>Click <b>Generate token</b>, copy the key, and paste it here.</li>
-  </ol>
-  <label for="key">Key</label>
-  <input id="key" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="github_pat_">
-  <p class="note bad" id="lockNote" role="alert" hidden></p>
-  <button class="main" id="open">Open</button>
+  <h1>Melt the<br>Manual</h1>
+  <div class="steps">
+    <ol>
+      <li><a id="make" target="_blank" rel="noopener noreferrer">Make a key on GitHub</a></li>
+      <li>At Repository access, choose <b>Only select repositories</b>, then <b>linkedin-posts</b>.</li>
+      <li>Click <b>Generate token</b>, copy the key, and paste it here.</li>
+    </ol>
+    <input class="sr" type="text" autocomplete="username" value="post-desk" tabindex="-1" aria-hidden="true" readonly>
+    <label for="key">Key</label>
+    <input id="key" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="github_pat_">
+    <p class="note bad" id="lockNote" role="alert" hidden></p>
+  </div>
+  <button id="open">Open</button>
 </form>
 <div class="page" id="page" hidden>
-  <header class="top">
-    <h1>Posts</h1>
-    <button class="main" id="new">New post</button>
-  </header>
-  <section class="board" aria-label="Status now">
-    <div><h2 id="nextTime"></h2><p id="nextText"></p></div>
-    <div><h2 id="full"></h2><div class="places" id="places" aria-hidden="true"></div><p id="filled"></p></div>
-    <div id="left"><h2 id="days"></h2><p id="last"></p></div>
-  </section>
-  <nav class="list" aria-label="All posts">
-    <p class="note" id="said" role="status" hidden></p>
-    <section class="topics" id="topics" aria-label="Posts for each topic"></section>
-    <div id="list"></div>
-    <button class="plain" id="forget">Remove the key from this device</button>
-  </nav>
+  <h1 class="logo">Melt the<br>Manual</h1>
+  <div class="stats">
+    <p id="next"><svg aria-hidden="true"><use href="#i-clock"/></svg><b></b></p>
+    <p id="full"><svg aria-hidden="true"><use href="#i-tray"/></svg><b></b></p>
+    <p id="days"><svg aria-hidden="true"><use href="#i-cal"/></svg><b></b></p>
+    <button id="asks" type="button" hidden><svg aria-hidden="true"><use href="#i-ask"/></svg><b></b></button>
+  </div>
+  <section class="topics" id="topics" aria-label="Posted posts for each topic"></section>
+  <button class="out" id="forget" type="button"><svg aria-hidden="true"><use href="#i-out"/></svg><span>Log out</span></button>
+  <nav class="board" id="board" aria-label="All posts"></nav>
   <main class="post" id="post">
-    <button class="plain back" id="back">Back to all posts</button>
-    <header class="head">
-      <div class="plate" id="plate"></div>
+    <header>
+      <button class="back" id="back" type="button" aria-label="Back to all posts"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+      <svg id="topic" aria-hidden="true"><use/></svg>
       <div><h2 id="when"></h2><p id="status"></p></div>
     </header>
-    <p class="note bad" id="info" hidden></p>
-    <label class="sr" for="text">Post text</label>
-    <textarea id="text" placeholder="Write or paste your post here."></textarea>
-    <p class="hint" id="chars"></p>
-    <fieldset id="topic">
-      <legend>Topic</legend>
-      <button type="button" data-type="Growth">Growth</button>
-      <button type="button" data-type="AI">AI</button>
-      <button type="button" data-type="My story">My story</button>
-    </fieldset>
+    <textarea id="text" aria-label="Post text" spellcheck="true"></textarea>
+    <p class="note" id="note" role="status" hidden></p>
     <div class="bar">
-      <p class="note" id="note" role="status" hidden></p>
-      <button class="main" id="go"></button>
-      <button id="draft"></button>
-      <a class="button" id="link" target="_blank" rel="noopener noreferrer" hidden>Open on LinkedIn</a>
-      <button id="delete">Delete</button>
+      <button id="go" type="button"><svg aria-hidden="true"><use href="#i-ok"/></svg><span></span></button>
+      <a id="link" target="_blank" rel="noopener noreferrer" hidden>Open on LinkedIn</a>
+      <button id="delete" type="button"><svg aria-hidden="true"><use href="#i-bin"/></svg><span></span></button>
     </div>
   </main>
+  <p class="empty" id="empty" hidden>Nothing is scheduled. Ask Claude to write new posts.</p>
 </div>
 <script src="app.js"></script>
 </body>

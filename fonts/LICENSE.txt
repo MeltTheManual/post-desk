@@ -1,0 +1,4 @@
+Both fonts use the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+big-shoulders.woff2: Big Shoulders Display. Copyright 2019 The Big Shoulders Project Authors (https://github.com/xotypeco/big_shoulders)
+instrument-sans.woff2: Instrument Sans. Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
