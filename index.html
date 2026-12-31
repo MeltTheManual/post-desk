@@ -27,12 +27,25 @@
   <button class="main" id="open">Open</button>
 </form>
 <div class="page" id="page" hidden>
+  <header class="top">
+    <h1>Posts</h1>
+    <button class="main" id="new">New post</button>
+  </header>
+  <section class="board" aria-label="Status now">
+    <div><h2 id="nextTime"></h2><p id="nextText"></p></div>
+    <div><h2 id="full"></h2><div class="places" id="places" aria-hidden="true"></div><p id="filled"></p></div>
+    <div id="left"><h2 id="days"></h2><p id="last"></p></div>
+  </section>
   <nav class="list" aria-label="All posts">
-    <header>
-      <h1>Posts</h1>
-      <button class="main" id="new">New post</button>
-      <p id="count" role="status"></p>
-    </header>
+    <p class="note" id="said" role="status" hidden></p>
+    <ul class="key" aria-label="What the circles mean">
+      <li><i class="dot full"></i>In Buffer</li>
+      <li><i class="dot"></i>Waits for a place</li>
+      <li><i class="dot free"></i>Free time</li>
+      <li><i class="dot full" data-c="Growth"></i>Growth</li>
+      <li><i class="dot full" data-c="AI"></i>AI</li>
+      <li><i class="dot full" data-c="Story"></i>My story</li>
+    </ul>
     <div id="list"></div>
     <button class="plain" id="forget">Remove the key from this device</button>
   </nav>
@@ -40,7 +53,7 @@
     <button class="plain back" id="back">Back to all posts</button>
     <header class="head">
       <div class="plate" id="plate"></div>
-      <div><h2 id="status"></h2><p id="when"></p></div>
+      <div><h2 id="when"></h2><p id="status"></p></div>
     </header>
     <p class="note bad" id="info" hidden></p>
     <label class="sr" for="text">Post text</label>
@@ -50,6 +63,7 @@
       <legend>Karachi time</legend>
       <input id="date" type="date" aria-label="Day">
       <div class="slots" id="slots"></div>
+      <p id="timeInfo"></p>
     </fieldset>
     <div class="bar">
       <p class="note" id="note" role="status" hidden></p>
