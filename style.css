@@ -44,7 +44,7 @@ h1,h2,.stats b,.topics b,.topics span,.board b{font-family:var(--big);font-weigh
 .stats svg{font-size:22px}.stats b{font-size:27px}
 .stats .soon{background:var(--Story)}
 .stats #asks{background:var(--Growth);color:#fff}
-.topics{grid-column:1/-1;display:flex;gap:var(--line);position:sticky;top:0;z-index:3;box-shadow:0 0 0 var(--line) var(--ink)}
+.topics{grid-column:1/-1;display:flex;gap:var(--line);position:sticky;top:0;z-index:3;background:var(--ink);box-shadow:0 0 0 var(--line) var(--ink)}
 .topics p{flex:1 1 auto;background:var(--c);color:var(--on);padding:9px 10px;display:grid;grid-template-columns:auto 1fr;gap:2px 7px;align-items:center}
 .topics svg{font-size:24px}.topics b{font-size:21px;font-weight:800;white-space:nowrap}.topics span{grid-column:1/-1;font-size:22px}
 .board{grid-column:1/-1;display:grid;gap:var(--line);min-width:0}
