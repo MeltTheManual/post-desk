@@ -1,4 +1,3 @@
-/* White blocks and three primary colors on black lines. A full block is in Buffer. A white block waits. */
 @font-face{font-family:Shoulders;src:url(fonts/big-shoulders.woff2) format("woff2");font-weight:700 900;font-display:swap}
 @font-face{font-family:Instrument;src:url(fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{

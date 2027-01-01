@@ -1,17 +1,15 @@
 "use strict";
-// The posts are in a private GitHub repository. This page holds no posts and no keys.
 const REPO = "MeltTheManual/linkedin-posts";
 const API = `https://api.github.com/repos/${REPO}/`;
-const LIMIT = 3000; // characters on LinkedIn
+const LIMIT = 3000;
 const $ = id => document.getElementById(id);
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
 };
-const PLACES = 10; // waiting posts on the free Buffer plan
+const PLACES = 10;
 let key = store.get("key"), data, sha, buffer = {}, now = null, base = null, busy = false;
 
-/* GitHub */
 class Refused extends Error {}
 async function api(file, options = {}) {
   let r;
@@ -33,7 +31,6 @@ async function load() {
   sha = file.sha;
   buffer = b.ok ? JSON.parse(decode((await b.json()).content)) : {};
 }
-// "change" edits a fresh copy, so a save from another device or from Claude is never lost.
 async function save(message, change) {
   for (let i = 0; i < 4; i++) {
     const next = structuredClone(data);
@@ -48,7 +45,7 @@ async function save(message, change) {
 
 /* Time: always Karachi, five hours before UTC, with no summer time */
 const karachi = (ms = Date.now()) => new Date(ms + 5 * 3600e3).toISOString().slice(0, 16);
-const past = at => at <= karachi(Date.now() + 10 * 60e3); // GitHub and Buffer need a few minutes
+const past = at => at <= karachi(Date.now() + 10 * 60e3);
 const clock = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""} ${h < 12 ? "AM" : "PM"}`; };
 const day = d => new Date(d + "T00:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const today = (add = 0) => karachi(Date.now() + add * 864e5).slice(0, 10);
@@ -63,7 +60,7 @@ const status = p => { const b = inBuffer(p); return b?.status === "scheduled" &&
 const isOut = p => ["published", "sending", "out"].includes(status(p));
 const text = p => inBuffer(p)?.text ?? p.text;
 const time = p => isOut(p) || status(p) === "scheduled" && p.ok && !waitsForSync(p) ? inBuffer(p).at : p.at;
-const waitsForSync = p => (p.saved ?? 0) > Date.now() - 180e3; // just saved here; Buffer follows
+const waitsForSync = p => (p.saved ?? 0) > Date.now() - 180e3;
 const color = p => p?.type === "My story" ? "Story" : ["Growth", "AI"].includes(p?.type) ? p.type : "None";
 function state(p) {
   const s = status(p);
@@ -88,7 +85,6 @@ function freeTimes(count, d = data) {
   return out;
 }
 const tidy = t => t.replace(/\r/g, "").split("\n").map(l => l.trimEnd()).join("\n").trim();
-// A post that needs him keeps its time. It gets the next free time only when its own time is past or used.
 const plan = (p, d = data) => p.at && !past(p.at) && !taken(p.at, p.n, d) ? p.at : freeTimes(1, d)[0];
 
 /* The board */
