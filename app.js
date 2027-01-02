@@ -56,10 +56,10 @@ const full = at => `${day(at.slice(0, 10))}, ${clock(at.slice(11))}`;
 /* Posts */
 const find = (n, d = data) => d.posts.find(p => p.n === n);
 const inBuffer = p => buffer[p.n];
-const status = p => { const b = inBuffer(p); return b?.status === "scheduled" && b.at <= karachi() ? "out" : b?.status; };
+const status = p => { const b = inBuffer(p); return b?.status === "scheduled" && b.at <= karachi() && !data.paused ? "out" : b?.status; };
 const isOut = p => ["published", "sending", "out"].includes(status(p));
 const text = p => inBuffer(p)?.text ?? p.text;
-const time = p => isOut(p) || status(p) === "scheduled" && p.ok && !waitsForSync(p) ? inBuffer(p).at : p.at;
+const time = p => isOut(p) || !data.paused && status(p) === "scheduled" && p.ok && !waitsForSync(p) ? inBuffer(p).at : p.at;
 const waitsForSync = p => (p.saved ?? 0) > Date.now() - 180e3;
 const color = p => p?.type === "My story" ? "Story" : ["Growth", "AI"].includes(p?.type) ? p.type : "None";
 function state(p) {
@@ -67,6 +67,7 @@ function state(p) {
   if (s === "published") return ["published", "Published"];
   if (isOut(p)) return ["published", "Should be out now"];
   if (!p.ok) return ["ask", "Needs your OK"];
+  if (data.paused) return ["next", "Nothing goes out now"];
   if (!p.at) return ["ask", "Needs a time"];
   if (!waitsForSync(p)) {
     if (s === "failed") return ["ask", "Buffer could not publish it"];
@@ -93,21 +94,21 @@ function icon(name) { const s = document.createElementNS("http://www.w3.org/2000
 const wide = matchMedia("(min-width:1180px)");
 const by = (a, b) => (time(a) ?? "9") < (time(b) ?? "9") ? -1 : 1;
 const groups = () => { const g = { ask: [], next: [], published: [] }; for (const p of data.posts) g[state(p)[0]].push(p); for (const k in g) g[k].sort(by); return g; };
-function cell(p, at) {
-  const [group, label] = state(p), inB = group === "next" && status(p) === "scheduled", line = text(p).split("\n")[0];
-  const b = el("button", { type: "button", className: `cell ${group === "ask" ? "ask" : inB ? "in" : "wait"}${data.times.includes(at?.slice(11)) ? "" : " odd"}`, title: `${label}: ${line}` },
-    el("i", {}, icon(color(p))), el("time", { textContent: at ? clock(at.slice(11)) : "" }), el("span", { textContent: line }));
+function cell(p, at, place = "") {
+  const [group, label] = state(p), inB = group === "next" && status(p) === "scheduled" && !data.paused, line = text(p).split("\n")[0];
+  const b = el("button", { type: "button", className: `cell ${group === "ask" ? "ask" : inB ? "in" : "wait"}${data.paused || data.times.includes(at?.slice(11)) ? "" : " odd"}`, title: `${label}: ${line}` },
+    el("i", {}, icon(color(p))), el("time", { textContent: at ? clock(at.slice(11)) : place }), el("span", { textContent: line }));
   b.dataset.c = color(p);
   b.setAttribute("aria-current", now === p.n);
-  b.setAttribute("aria-label", `${at ? full(at) : "No time"}, ${p.type || "no topic"}, ${label}: ${line}`);
+  b.setAttribute("aria-label", `${at ? full(at) : data.paused ? "Paused" : "No time"}, ${p.type || "no topic"}, ${label}: ${line}`);
   b.onclick = () => { location.hash === "#" + p.n ? show(p.n) : location.hash = p.n; };
   return b;
 }
 function paint() {
-  const g = groups(), next = g.next[0], last = g.next.at(-1), free = p => p.at && !past(p.at) && !g.next.some(q => time(q) === p.at);
+  const g = groups(), paused = !!data.paused, next = g.next[0], last = g.next.at(-1), free = p => p.at && !past(p.at) && !g.next.some(q => time(q) === p.at);
   // A post goes in the column of its time. An unusual time goes in the nearest free column.
   const rows = {}, strip = [];
-  for (const p of [...g.next, ...g.ask]) {
+  for (const p of paused ? [] : [...g.next, ...g.ask]) {
     const at = g.next.includes(p) ? time(p) : free(p) ? p.at : null;
     if (!at) { strip.push(p); continue; }
     const row = rows[at.slice(0, 10)] ??= [], minutes = t => t.slice(0, 2) * 60 + +t.slice(3);
@@ -117,10 +118,17 @@ function paint() {
   const line = (cls, head, cells) => { const r = el("div", { className: cls }, head, ...cells); r.style.setProperty("--rows", cells.filter(c => c.className !== "none").length); return r; };
   const name = d => { const [a, b] = short(d); return el("b", {}, a, el("br"), b); };
   $("board").style.setProperty("--cols", data.times.length);
-  $("board").replaceChildren(line("hours", el("b"), data.times.map(t => el("b", { textContent: clock(t) }))));
-  if (strip.length) $("board").append(line("day strip", el("b", { textContent: "!" }), [...strip.map(p => cell(p, p.at)), ...Array.from({ length: (5 - strip.length % 5) % 5 }, () => el("div", { className: "none" }))]));
+  const fill = n => Array.from({ length: (5 - n % 5) % 5 }, () => el("div", { className: "none" }));
+  $("board").replaceChildren(paused ? el("p", { className: "pause", textContent: "Posting is paused. Nothing goes out." }) : line("hours", el("b"), data.times.map(t => el("b", { textContent: clock(t) }))));
+  if (strip.length) $("board").append(line("day strip", el("b", { textContent: "!" }), [...strip.map(p => cell(p, p.at)), ...fill(strip.length)]));
+  // In a pause the posts stand in their order, five in a row.
+  const order = paused ? [...g.ask, ...g.next] : [];
+  for (let i = 0; i < order.length; i += 5) {
+    const five = order.slice(i, i + 5);
+    $("board").append(line("day", el("b", {}, `${i + 1}`, ...(five.length > 1 ? [el("br"), `to ${i + five.length}`] : [])), [...five.map((p, j) => cell(p, null, `${i + j + 1}`)), ...fill(five.length)]));
+  }
   const end = Object.keys(rows).sort().at(-1);
-  for (let i = 0; today(i) <= (end ?? "") || i < 7; i++) { // always at least one week, so that free days are in view
+  for (let i = 0; !paused && (today(i) <= (end ?? "") || i < 7); i++) { // always at least one week, so that free days are in view
     const row = rows[today(i)] ?? [];
     if (row.length || i) $("board").append(line(row.length ? "day" : "day free", name(today(i)), data.times.map((_, c) => row[c] ? cell(...row[c]) : el("div", { className: "none" }))));
   }
@@ -132,6 +140,8 @@ function paint() {
   say("full", `${inB}/${PLACES}`, `${inB} of ${PLACES} places in Buffer are full. ${g.next.length - inB} posts wait.`);
   say("days", last ? `Until ${day(time(last).slice(0, 10)).split(" ").slice(1).map(w => w.slice(0, 3)).join(" ")}` : "No posts", last ? `The last post goes out on ${full(time(last))}` : "Write new posts");
   $("days").classList.toggle("soon", days <= 4);
+  $("days").hidden = paused;
+  if (paused) { say("next", "Paused", "Nothing goes out now"); say("full", `${g.next.length} wait`, `${g.next.length} posts wait`); }
   say("asks", g.ask.length, `${g.ask.length} posts need your OK`);
   $("asks").hidden = !g.ask.length;
   $("asks").onclick = () => { location.hash = g.ask[0].n; };
@@ -139,7 +149,7 @@ function paint() {
   $("topics").replaceChildren(...["Growth", "AI", "My story", ""].map(t => {
     const of = list => list.filter(p => (p.type || "") === t).length, out = of(g.published), all = out + of(g.next);
     if (!t && !all) return "";
-    const c = color({ type: t }), box = el("p", { title: `${out} posted, ${all - out} scheduled` }, icon(c), el("b", { textContent: t || "No topic" }), el("span", { textContent: `${out}/${all}` }));
+    const c = color({ type: t }), box = el("p", { title: `${out} posted, ${all - out} ${paused ? "wait" : "scheduled"}` }, icon(c), el("b", { textContent: t || "No topic" }), el("span", { textContent: `${out}/${all}` }));
     box.dataset.c = c;
     box.style.setProperty("--n", Math.max(all, 1));
     return box;
@@ -158,14 +168,14 @@ function show(n) {
   $("empty").hidden = n !== null || data.posts.some(p => state(p)[0] !== "published");
   paint();
   if (n === null) return;
-  const p = find(n), s = status(p), locked = isOut(p), [group, words] = state(p), at = group === "ask" ? plan(p) : time(p);
+  const p = find(n), s = status(p), locked = isOut(p), [group, words] = state(p), at = group === "ask" && !(data.paused && p.at) ? plan(p) : time(p), paused = data.paused && !locked;
   base = { text: text(p), at, saved: p.text };
   let kept = null;
   try { kept = JSON.parse(store.get("draft:" + n)); } catch {}
   if (locked) kept = null;
   $("post").dataset.c = color(p);
   $("topic").firstChild.setAttribute("href", "#i-" + color(p));
-  $("when").textContent = `${near(at.slice(0, 10))}, ${clock(at.slice(11))}`;
+  $("when").textContent = paused ? "Paused" : `${near(at.slice(0, 10))}, ${clock(at.slice(11))}`;
   $("status").textContent = words;
   $("text").value = kept?.text ?? base.text;
   $("text").readOnly = locked;
@@ -205,7 +215,7 @@ async function work(id, action) {
 }
 const go = n => { history.replaceState(null, "", n === null ? location.pathname : "#" + n); show(n); };
 $("go").onclick = () => work("go", async () => {
-  const n = now, old = base, p0 = find(n), words = tidy($("text").value), inB = status(p0) === "scheduled" && p0.ok, wasAsk = state(p0)[0] === "ask";
+  const n = now, old = base, p0 = find(n), words = tidy($("text").value), inB = !data.paused && status(p0) === "scheduled" && p0.ok, wasAsk = state(p0)[0] === "ask";
   if (!words) throw new Refused("The post is empty. Write some text, or delete the post.");
   if (words.length > LIMIT) throw new Refused("LinkedIn allows 3,000 characters. Make the post shorter.");
   if (!wasAsk && words === old.text) return () => { store.set("draft:" + n, null); show(n); note("Nothing changed"); };
@@ -215,7 +225,7 @@ $("go").onclick = () => work("go", async () => {
     const p = find(n, d);
     if (!p) throw new Refused("This post was deleted on another device.");
     if (p.text !== old.saved && p.text !== words) throw new Refused("This post changed on another device. Copy your text and open the page again.");
-    at = inB ? old.at : plan(p, d);
+    at = d.paused && p.at ? p.at : inB ? old.at : plan(p, d);
     Object.assign(p, { text: words, at, ok: true, saved: Date.now() });
     if (["failed", "removed"].includes(buffer[n]?.status)) p.again = Date.now();
   });
@@ -224,7 +234,7 @@ $("go").onclick = () => work("go", async () => {
   return () => {
     const more = wasAsk ? groups().ask : [];
     go(more[0]?.n ?? n);
-    note(more.length ? `Approved. ${more.length} more to read.` : wasAsk ? `Approved. It goes out ${near(at.slice(0, 10))}, ${clock(at.slice(11))}.` : "Saved");
+    note(more.length ? `Approved. ${more.length} more to read.` : wasAsk ? data.paused ? "Approved. It waits until the pause ends." : `Approved. It goes out ${near(at.slice(0, 10))}, ${clock(at.slice(11))}.` : "Saved");
   };
 });
 let sureTimer, outTimer;

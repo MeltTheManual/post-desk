@@ -50,6 +50,7 @@ h1,h2,.stats b,.topics b,.topics span,.board b{font-family:var(--big);font-weigh
 .board .day{display:grid;grid-template-columns:64px minmax(0,1fr);grid-auto-rows:minmax(56px,auto);gap:var(--line)}
 .board .day>b{grid-row:1/span var(--rows);background:#fff;display:grid;place-content:center;text-align:center;font-size:25px;font-weight:800;line-height:.95}
 .board .hours,.none,.day.free{display:none!important}
+.pause{background:var(--Story);font:800 23px/1 var(--big);padding:9px 16px}
 .cell{position:relative;display:grid;grid-template-columns:26px 58px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;text-align:left;background:#fff;font-weight:500;line-height:1.25}
 .cell svg{font-size:22px}
 .cell time{font:800 21px/1 var(--big);white-space:nowrap}
